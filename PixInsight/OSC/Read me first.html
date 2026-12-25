@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AstroSydney scripts for PixInsight: OSC</title>
+<style>body{font:17px/1.6 Georgia,serif;color:#1c1f26;background:#f6f4ef;margin:0}main{max-width:720px;margin:0 auto;padding:40px 20px 64px}h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:23px;margin:40px 0 8px}h3{font-size:18px;margin:22px 0 0}p{margin:4px 0 12px}li{margin:0 0 8px}.stage{color:#8a6414;margin-top:30px;font-size:16px}</style></head><body><main>
+<h1>AstroSydney scripts for PixInsight</h1>
+<p>OSC edition, for one-shot colour cameras, including ordinary DSLR and mirrorless cameras. Eleven free scripts.</p>
+<h2>What you need</h2>
+<p>PixInsight 1.9.4 or later. Nothing else is required.</p>
+<h2>Install</h2>
+<ol><li>Put this whole folder somewhere it can stay, such as your Documents folder.</li>
+<li>In PixInsight, open the <b>Script</b> menu and choose <b>Feature Scripts</b>.</li>
+<li>Press <b>Add</b>, choose this folder, then press <b>Done</b>.</li>
+<li>The scripts are now under <b>Script &gt; AstroSydney OSC</b>.</li></ol>
+<p>PixInsight may say that a script is not signed. That is expected: signing is optional for scripts. If they will not run at all, look in PixInsight's security preferences for <b>Allow execution of unsigned scripts</b>.</p>
+<h2>Good to know</h2>
+<ul><li>Your original image is never changed. Every result opens as a new image, which you need to save.</li>
+<li>Rest the mouse on any slider or button to see what it does.</li>
+<li>Tick <b>Close-up (100%)</b> to see real pixels, and choose <b>Before</b> to compare.</li>
+<li>Large images take a few seconds to load and to finish.</li></ul>
+<h2>Suggested routes</h2>
+<ul><li><b>Galaxy or star cluster:</b> Guided clean-up, Stretch helper, Star studio, Publish export.</li>
+<li><b>Nebula:</b> the same, with Nebula boost after Stretch helper.</li>
+<li><b>Dual-band filter:</b> Guided clean-up (skip the colour and green steps), Dual-band split, Star studio, Publish export. Dual-band split already stretches the colour picture.</li>
+<li><b>Milky Way with land:</b> Nightscape finisher, Publish export.</li>
+<li>Colour rescue and Guided clean-up do similar work. Use one or the other.</li></ul>
+<h2>The scripts</h2>
+<p class="stage">Before stacking</p>
+<h3>Frame sorter</h3>
+<p>Checks every raw frame and marks it keep or reject with a plain reason. Choose the folder that holds your raw light frames. Each frame is compared with others of the same filter and exposure. You can overrule any verdict. Rejects are moved into a Rejected subfolder only if you say yes, and you can put them back.</p>
+<p class="stage">Straight after stacking</p>
+<h3>Image check-up</h3>
+<p>Tells you in plain words what is wrong with your picture and what to fix first. Start here. Run it on any stacked image. It lists edges, sky glow, colour, noise, star shape and more as Good, Look or Fix, and puts the first thing to fix at the top.</p>
+<h3>Guided clean-up</h3>
+<p>Trims edges, removes sky glow, balances colour and reduces noise, one step at a time. Works through five steps: edges, sky glow, colour, green and noise. Accept or skip each one. Back undoes the last step.</p>
+<h3>Colour rescue</h3>
+<p>Removes city glow and colour casts, and restores natural star colour. The quick route to good colour for one image. It does the sky glow and colour steps of Guided clean-up on one screen, with more colour control.</p>
+<h3>Dual-band split</h3>
+<p>Separates Ha and OIII from dual-band filter images. Only for pictures taken with a dual-band filter. Use it before stretching. You get a colour picture plus separate Ha and OIII images.</p>
+<p class="stage">Finish</p>
+<h3>Stretch helper</h3>
+<p>Compares gentle, medium and strong stretches side by side. Click gentle, medium or strong, then adjust. It warns you when shadows or highlights are being lost.</p>
+<h3>Nebula boost</h3>
+<p>Lifts faint nebula while protecting stars and sky. Use it after stretching. Choose Area being boosted above the picture to see exactly what will change.</p>
+<h3>Star studio</h3>
+<p>Makes stars smaller, calmer and more colourful. Use it after stretching. If you own StarXTerminator or have StarNet2, press Make a starless copy for me for the cleanest result.</p>
+<h3>Nightscape finisher</h3>
+<p>Treats sky and land separately in Milky Way photos. For photos with land in them. It finds the skyline by itself. If trees or buildings confuse it, add a black and white sky mask.</p>
+<h3>Publish export</h3>
+<p>Saves web, Instagram and print sizes with your name on them. Tick the sizes you want, type the object name and your own name, and save. It never replaces a file that is already there.</p>
+<h3>Processing diary</h3>
+<p>Writes down every step and setting, with before and after pictures. Writes a web page with every step PixInsight remembers. Save your work as XISF, because JPEG and TIFF files forget their steps.</p>
+<h2>Licence</h2>
+<p>Free to use, share and change under the MIT License. Provided as is, without warranty. Made by AstroSydney, <a href="https://astrosydney.com.au">astrosydney.com.au</a>.</p>
+</main></body></html>

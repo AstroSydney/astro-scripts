@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AstroSydney scripts for PixInsight: Mono</title>
+<style>body{font:17px/1.6 Georgia,serif;color:#1c1f26;background:#f6f4ef;margin:0}main{max-width:720px;margin:0 auto;padding:40px 20px 64px}h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:23px;margin:40px 0 8px}h3{font-size:18px;margin:22px 0 0}p{margin:4px 0 12px}li{margin:0 0 8px}.stage{color:#8a6414;margin-top:30px;font-size:16px}</style></head><body><main>
+<h1>AstroSydney scripts for PixInsight</h1>
+<p>Mono edition, for black and white cameras used with filters. Eleven free scripts.</p>
+<h2>What you need</h2>
+<p>PixInsight 1.9.4 or later. Nothing else is required.</p>
+<h2>Install</h2>
+<ol><li>Put this whole folder somewhere it can stay, such as your Documents folder.</li>
+<li>In PixInsight, open the <b>Script</b> menu and choose <b>Feature Scripts</b>.</li>
+<li>Press <b>Add</b>, choose this folder, then press <b>Done</b>.</li>
+<li>The scripts are now under <b>Script &gt; AstroSydney Mono</b>.</li></ol>
+<p>PixInsight may say that a script is not signed. That is expected: signing is optional for scripts. If they will not run at all, look in PixInsight's security preferences for <b>Allow execution of unsigned scripts</b>.</p>
+<h2>Good to know</h2>
+<ul><li>Your original image is never changed. Every result opens as a new image, which you need to save.</li>
+<li>Rest the mouse on any slider or button to see what it does.</li>
+<li>Tick <b>Close-up (100%)</b> to see real pixels, and choose <b>Before</b> to compare.</li>
+<li>Large images take a few seconds to load and to finish.</li></ul>
+<h2>Suggested routes</h2>
+<ul><li><b>LRGB picture:</b> Channel prep, Guided clean-up on each image, LRGB combine, Star studio, Publish export.</li>
+<li><b>Extra red glow:</b> make a plain colour image, then add Ha with Ha blend before stretching.</li>
+<li><b>Narrowband picture:</b> Channel prep, Guided clean-up on each image, Palette contact sheet, Star studio, Publish export.</li>
+<li>LRGB combine and Palette contact sheet already stretch your picture, so skip Stretch helper after them.</li></ul>
+<h2>The scripts</h2>
+<p class="stage">Before stacking</p>
+<h3>Frame sorter</h3>
+<p>Checks every raw frame and marks it keep or reject with a plain reason. Choose the folder that holds your raw light frames. Each frame is compared with others of the same filter and exposure. You can overrule any verdict. Rejects are moved into a Rejected subfolder only if you say yes, and you can put them back.</p>
+<p class="stage">Straight after stacking</p>
+<h3>Image check-up</h3>
+<p>Tells you in plain words what is wrong with your picture and what to fix first. Start here. Run it on any stacked image. It lists edges, sky glow, colour, noise, star shape and more as Good, Look or Fix, and puts the first thing to fix at the top.</p>
+<h3>Channel prep</h3>
+<p>Lines up, trims and matches your separate filter images. Open your stacked filter images, tick the ones that belong together and press Prepare images. The new images end in _prep.</p>
+<h3>Guided clean-up</h3>
+<p>Trims edges, removes sky glow, balances colour and reduces noise, one step at a time. Works through five steps: edges, sky glow, colour, green and noise. Accept or skip each one. Back undoes the last step.</p>
+<p class="stage">Make the colour picture</p>
+<h3>LRGB combine</h3>
+<p>Builds a colour picture from L, R, G and B. Choose your R, G and B images, plus L if you have it. It balances and stretches the colour, then adds the detail from L.</p>
+<h3>Ha blend</h3>
+<p>Adds hydrogen glow to a normal colour picture without turning it pink. Choose a colour image and an Ha image that line up. Raise Starlight removal if the sky or stars turn red.</p>
+<h3>Palette contact sheet</h3>
+<p>Shows narrowband colour styles side by side. Choose Ha and OIII, plus SII if you have it. Click the style you like, then fine-tune it.</p>
+<p class="stage">Finish</p>
+<h3>Stretch helper</h3>
+<p>Compares gentle, medium and strong stretches side by side. Click gentle, medium or strong, then adjust. It warns you when shadows or highlights are being lost.</p>
+<h3>Star studio</h3>
+<p>Makes stars smaller, calmer and more colourful. Use it after stretching. If you own StarXTerminator or have StarNet2, press Make a starless copy for me for the cleanest result.</p>
+<h3>Publish export</h3>
+<p>Saves web, Instagram and print sizes with your name on them. Tick the sizes you want, type the object name and your own name, and save. It never replaces a file that is already there.</p>
+<h3>Processing diary</h3>
+<p>Writes down every step and setting, with before and after pictures. Writes a web page with every step PixInsight remembers. Save your work as XISF, because JPEG and TIFF files forget their steps.</p>
+<h2>Licence</h2>
+<p>Free to use, share and change under the MIT License. Provided as is, without warranty. Made by AstroSydney, <a href="https://astrosydney.com.au">astrosydney.com.au</a>.</p>
+</main></body></html>

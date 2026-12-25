@@ -1,0 +1,389 @@
+{
+  "$id": "1",
+  "$type": "NINA.Sequencer.Container.SequentialContainer, NINA.Sequencer",
+  "ErrorBehavior": 0,
+  "Attempts": 1,
+  "Strategy": {
+    "$type": "NINA.Sequencer.Container.ExecutionStrategy.SequentialStrategy, NINA.Sequencer"
+  },
+  "Name": "Dark library builder",
+  "Conditions": {
+    "$id": "2",
+    "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Conditions.ISequenceCondition, NINA.Sequencer]], System.ObjectModel",
+    "$values": []
+  },
+  "IsExpanded": true,
+  "Items": {
+    "$id": "3",
+    "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.SequenceItem.ISequenceItem, NINA.Sequencer]], System.ObjectModel",
+    "$values": [
+      {
+        "$id": "4",
+        "$type": "NINA.Sequencer.SequenceItem.Utility.Annotation, NINA.Sequencer",
+        "Text": "Takes 50 bias frames and 20 darks each of 60, 120, 180 and 300 seconds. Allow about four and a half hours. The telescope does not move. Set the temperature to the one you use for your pictures.",
+        "Name": "Annotation",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Parent": {
+          "$ref": "1"
+        }
+      },
+      {
+        "$id": "5",
+        "$type": "NINA.Sequencer.SequenceItem.Utility.MessageBox, NINA.Sequencer",
+        "Text": "Put the cap on the telescope or camera and keep it somewhere dark. Press Continue when it is covered.",
+        "Name": "Message Box",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Parent": {
+          "$ref": "1"
+        }
+      },
+      {
+        "$id": "6",
+        "$type": "NINA.Sequencer.SequenceItem.Camera.CoolCamera, NINA.Sequencer",
+        "Temperature": -10.0,
+        "Duration": 10.0,
+        "Name": "Cool Camera",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Parent": {
+          "$ref": "1"
+        }
+      },
+      {
+        "$id": "7",
+        "$type": "NINA.Sequencer.SequenceItem.Utility.WaitForTimeSpan, NINA.Sequencer",
+        "Time": 300.0,
+        "Name": "Wait for Time Span",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Parent": {
+          "$ref": "1"
+        }
+      },
+      {
+        "$id": "8",
+        "$type": "NINA.Sequencer.Container.SequentialContainer, NINA.Sequencer",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Strategy": {
+          "$type": "NINA.Sequencer.Container.ExecutionStrategy.SequentialStrategy, NINA.Sequencer"
+        },
+        "Name": "50 bias",
+        "Conditions": {
+          "$id": "9",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Conditions.ISequenceCondition, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "10",
+              "$type": "NINA.Sequencer.Conditions.LoopCondition, NINA.Sequencer",
+              "CompletedIterations": 0,
+              "Iterations": 50,
+              "Parent": {
+                "$ref": "8"
+              }
+            }
+          ]
+        },
+        "IsExpanded": true,
+        "Items": {
+          "$id": "11",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.SequenceItem.ISequenceItem, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "12",
+              "$type": "NINA.Sequencer.SequenceItem.Imaging.TakeExposure, NINA.Sequencer",
+              "ExposureTime": 0.0,
+              "Gain": -1,
+              "Offset": -1,
+              "Binning": {
+                "$id": "13",
+                "$type": "NINA.Core.Model.Equipment.BinningMode, NINA.Core",
+                "X": 1,
+                "Y": 1
+              },
+              "ImageType": "BIAS",
+              "ExposureCount": 0,
+              "Name": "Take Exposure",
+              "ErrorBehavior": 0,
+              "Attempts": 1,
+              "Parent": {
+                "$ref": "8"
+              }
+            }
+          ]
+        },
+        "Triggers": {
+          "$id": "14",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Trigger.ISequenceTrigger, NINA.Sequencer]], System.ObjectModel",
+          "$values": []
+        },
+        "Parent": {
+          "$ref": "1"
+        }
+      },
+      {
+        "$id": "15",
+        "$type": "NINA.Sequencer.Container.SequentialContainer, NINA.Sequencer",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Strategy": {
+          "$type": "NINA.Sequencer.Container.ExecutionStrategy.SequentialStrategy, NINA.Sequencer"
+        },
+        "Name": "20 darks of 60 s",
+        "Conditions": {
+          "$id": "16",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Conditions.ISequenceCondition, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "17",
+              "$type": "NINA.Sequencer.Conditions.LoopCondition, NINA.Sequencer",
+              "CompletedIterations": 0,
+              "Iterations": 20,
+              "Parent": {
+                "$ref": "15"
+              }
+            }
+          ]
+        },
+        "IsExpanded": true,
+        "Items": {
+          "$id": "18",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.SequenceItem.ISequenceItem, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "19",
+              "$type": "NINA.Sequencer.SequenceItem.Imaging.TakeExposure, NINA.Sequencer",
+              "ExposureTime": 60.0,
+              "Gain": -1,
+              "Offset": -1,
+              "Binning": {
+                "$id": "20",
+                "$type": "NINA.Core.Model.Equipment.BinningMode, NINA.Core",
+                "X": 1,
+                "Y": 1
+              },
+              "ImageType": "DARK",
+              "ExposureCount": 0,
+              "Name": "Take Exposure",
+              "ErrorBehavior": 0,
+              "Attempts": 1,
+              "Parent": {
+                "$ref": "15"
+              }
+            }
+          ]
+        },
+        "Triggers": {
+          "$id": "21",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Trigger.ISequenceTrigger, NINA.Sequencer]], System.ObjectModel",
+          "$values": []
+        },
+        "Parent": {
+          "$ref": "1"
+        }
+      },
+      {
+        "$id": "22",
+        "$type": "NINA.Sequencer.Container.SequentialContainer, NINA.Sequencer",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Strategy": {
+          "$type": "NINA.Sequencer.Container.ExecutionStrategy.SequentialStrategy, NINA.Sequencer"
+        },
+        "Name": "20 darks of 120 s",
+        "Conditions": {
+          "$id": "23",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Conditions.ISequenceCondition, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "24",
+              "$type": "NINA.Sequencer.Conditions.LoopCondition, NINA.Sequencer",
+              "CompletedIterations": 0,
+              "Iterations": 20,
+              "Parent": {
+                "$ref": "22"
+              }
+            }
+          ]
+        },
+        "IsExpanded": true,
+        "Items": {
+          "$id": "25",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.SequenceItem.ISequenceItem, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "26",
+              "$type": "NINA.Sequencer.SequenceItem.Imaging.TakeExposure, NINA.Sequencer",
+              "ExposureTime": 120.0,
+              "Gain": -1,
+              "Offset": -1,
+              "Binning": {
+                "$id": "27",
+                "$type": "NINA.Core.Model.Equipment.BinningMode, NINA.Core",
+                "X": 1,
+                "Y": 1
+              },
+              "ImageType": "DARK",
+              "ExposureCount": 0,
+              "Name": "Take Exposure",
+              "ErrorBehavior": 0,
+              "Attempts": 1,
+              "Parent": {
+                "$ref": "22"
+              }
+            }
+          ]
+        },
+        "Triggers": {
+          "$id": "28",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Trigger.ISequenceTrigger, NINA.Sequencer]], System.ObjectModel",
+          "$values": []
+        },
+        "Parent": {
+          "$ref": "1"
+        }
+      },
+      {
+        "$id": "29",
+        "$type": "NINA.Sequencer.Container.SequentialContainer, NINA.Sequencer",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Strategy": {
+          "$type": "NINA.Sequencer.Container.ExecutionStrategy.SequentialStrategy, NINA.Sequencer"
+        },
+        "Name": "20 darks of 180 s",
+        "Conditions": {
+          "$id": "30",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Conditions.ISequenceCondition, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "31",
+              "$type": "NINA.Sequencer.Conditions.LoopCondition, NINA.Sequencer",
+              "CompletedIterations": 0,
+              "Iterations": 20,
+              "Parent": {
+                "$ref": "29"
+              }
+            }
+          ]
+        },
+        "IsExpanded": true,
+        "Items": {
+          "$id": "32",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.SequenceItem.ISequenceItem, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "33",
+              "$type": "NINA.Sequencer.SequenceItem.Imaging.TakeExposure, NINA.Sequencer",
+              "ExposureTime": 180.0,
+              "Gain": -1,
+              "Offset": -1,
+              "Binning": {
+                "$id": "34",
+                "$type": "NINA.Core.Model.Equipment.BinningMode, NINA.Core",
+                "X": 1,
+                "Y": 1
+              },
+              "ImageType": "DARK",
+              "ExposureCount": 0,
+              "Name": "Take Exposure",
+              "ErrorBehavior": 0,
+              "Attempts": 1,
+              "Parent": {
+                "$ref": "29"
+              }
+            }
+          ]
+        },
+        "Triggers": {
+          "$id": "35",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Trigger.ISequenceTrigger, NINA.Sequencer]], System.ObjectModel",
+          "$values": []
+        },
+        "Parent": {
+          "$ref": "1"
+        }
+      },
+      {
+        "$id": "36",
+        "$type": "NINA.Sequencer.Container.SequentialContainer, NINA.Sequencer",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Strategy": {
+          "$type": "NINA.Sequencer.Container.ExecutionStrategy.SequentialStrategy, NINA.Sequencer"
+        },
+        "Name": "20 darks of 300 s",
+        "Conditions": {
+          "$id": "37",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Conditions.ISequenceCondition, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "38",
+              "$type": "NINA.Sequencer.Conditions.LoopCondition, NINA.Sequencer",
+              "CompletedIterations": 0,
+              "Iterations": 20,
+              "Parent": {
+                "$ref": "36"
+              }
+            }
+          ]
+        },
+        "IsExpanded": true,
+        "Items": {
+          "$id": "39",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.SequenceItem.ISequenceItem, NINA.Sequencer]], System.ObjectModel",
+          "$values": [
+            {
+              "$id": "40",
+              "$type": "NINA.Sequencer.SequenceItem.Imaging.TakeExposure, NINA.Sequencer",
+              "ExposureTime": 300.0,
+              "Gain": -1,
+              "Offset": -1,
+              "Binning": {
+                "$id": "41",
+                "$type": "NINA.Core.Model.Equipment.BinningMode, NINA.Core",
+                "X": 1,
+                "Y": 1
+              },
+              "ImageType": "DARK",
+              "ExposureCount": 0,
+              "Name": "Take Exposure",
+              "ErrorBehavior": 0,
+              "Attempts": 1,
+              "Parent": {
+                "$ref": "36"
+              }
+            }
+          ]
+        },
+        "Triggers": {
+          "$id": "42",
+          "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Trigger.ISequenceTrigger, NINA.Sequencer]], System.ObjectModel",
+          "$values": []
+        },
+        "Parent": {
+          "$ref": "1"
+        }
+      },
+      {
+        "$id": "43",
+        "$type": "NINA.Sequencer.SequenceItem.Camera.WarmCamera, NINA.Sequencer",
+        "Duration": 10.0,
+        "Name": "Warm Camera",
+        "ErrorBehavior": 0,
+        "Attempts": 1,
+        "Parent": {
+          "$ref": "1"
+        }
+      }
+    ]
+  },
+  "Triggers": {
+    "$id": "44",
+    "$type": "System.Collections.ObjectModel.ObservableCollection`1[[NINA.Sequencer.Trigger.ISequenceTrigger, NINA.Sequencer]], System.ObjectModel",
+    "$values": []
+  },
+  "Parent": null
+}
