@@ -11,7 +11,7 @@ asRunTool( {
       { key: "clean", label: "Separation", min: 0, max: 1.5, def: 1, tip: "How much of the light that leaked into the wrong colour is removed. 1 is the measured amount." },
       { key: "share", label: "Green share", min: 0, max: 1, def: 0.6, tip: "OIII lands on both green and blue pixels. Lower this if your OIII looks noisy or your filter favours blue." },
       { key: "bright", label: "Brightness", min: 0.06, max: 0.35, def: 0.16, tip: "Brightness of the colour picture. The separate Ha and OIII images stay unstretched." },
-      { key: "balance", label: "Lift OIII", min: 0, max: 1, def: 0.8, tip: "OIII is usually fainter than Ha. This lifts it so its colour shows." }
+      { key: "balance", label: "Lift OIII", min: 0, max: 1, def: 0.5, tip: "OIII is usually fainter than Ha. This lifts it so its colour shows." }
    ],
    measured: [ "clean", "share", "bright" ],
    split: ( im, v, m ) => {

@@ -80,13 +80,15 @@ function asSettings( source )
       out.push( item );
       if ( /;\s*$/.test( item.value ) ) item.value = item.value.replace( /;\s*$/, "" ); else open = item;
    }
-   return out;
+   // Curves that were left straight did nothing, so they are not listed.
+   let idle = new Set( out.filter( s => /^\[\s*\[0(\.0+)?, 0(\.0+)?\],\s*\[1(\.0+)?, 1(\.0+)?\]\s*\]$/.test( s.value ) ).map( s => s.name ) );
+   return out.filter( s => !idle.has( s.name ) && !( s.name.length == 2 && s.name.endsWith( "t" ) && idle.has( s.name[0] ) ) );
 }
 
 // "shadowsClipping" becomes "Shadows clipping".
 function asWords( name )
 {
-   if ( /^[A-Z0-9]{2,}$/.test( name ) ) return name;
+   if ( name.length == 1 || /^[A-Z0-9]{2,}$/.test( name ) || / \(AstroSydney\)$/.test( name ) ) return name;
    let t = name.replace( /_/g, " " ).replace( /([a-z])([A-Z])/g, "$1 $2" ).toLowerCase();
    return t.charAt( 0 ).toUpperCase() + t.substring( 1 );
 }
@@ -119,7 +121,7 @@ function asDiaryPage( d )
       "td{border-top:1px solid #dcd7cb;padding:4px 10px 4px 0;vertical-align:top;overflow-wrap:anywhere}td:first-child{width:34%;color:#6a6f7a}summary{cursor:pointer;color:#8a6414}@media(max-width:600px){.pair{display:block}}";
    let fig = ( src, cap ) => src ? "<figure><img src=\"" + asEsc( encodeURI( src ) ) + "\" alt=\"" + asEsc( cap ) + "\"><figcaption>" + asEsc( cap ) + "</figcaption></figure>" : "";
    let table = list => "<table>" + list.map( s => "<tr><td>" + asEsc( asWords( s.name ) ) + "</td><td>" + asEsc( s.value ) + "</td></tr>" ).join( "" ) + "</table>";
-   let steps = d.steps.length ? "<ol>" + d.steps.map( s => "<li><h3>" + asEsc( asWords( s.id ).replace( /astro sydney/, "AstroSydney" ) ) + "</h3>" + ( s.about ? "<div>" + asEsc( s.about ) + "</div>" : "" ) +
+   let steps = d.steps.length ? "<ol>" + d.steps.map( s => "<li><h3>" + asEsc( asWords( s.id ) ) + "</h3>" + ( s.about ? "<div>" + asEsc( s.about ) + "</div>" : "" ) +
       ( s.settings.length ? "<details><summary>Settings</summary>" + table( s.settings ) + "</details>" : "" ) + "</li>" ).join( "\n" ) + "</ol>" : "<p>PixInsight has no recorded steps for this image. Steps are lost when an image is saved as JPEG or TIFF. Save as XISF or keep a project to keep them.</p>";
    return "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + asEsc( d.title ) + "</title><style>" + css + "</style></head><body><main>\n<h1>" +
       asEsc( d.title ) + "</h1>\n<p>Processing diary, " + asEsc( d.date ) + "</p>\n<div class=\"pair\">" + fig( d.before, "Before" ) + fig( d.after, d.before ? "After" : "The picture" ) + "</div>\n" +
@@ -129,11 +131,14 @@ function asDiaryPage( d )
 
 function asSteps( view )
 {
-   let out = asReadNotes( view.window.keywords );
+   let out = asReadNotes( view.window.keywords ), noted = out.length > 0;
    for ( let C of [ view.initialProcessing, view.processing ] )
       for ( let i = 0; i < C.length; ++i )
       {
-         let id = C[i].processId();
+         let id = C[i].processId(), again = noted && id == "Script";
+         noted = false;
+         // PixInsight also records an AstroSydney step as "Script".
+         if ( again ) continue;
          out.push( { id: id, about: AS_TOOLS[id] || "", settings: asSettings( C[i].toSource( "JavaScript", "P", 0, SourceCodeFlag.Minimal ) ) } );
       }
    return out;
@@ -210,7 +215,7 @@ class DiaryDialog extends AsDialog
       let W = v.window, facts = [];
       for ( let [ label, ...keys ] of [ [ "Object", "OBJECT" ], [ "Date", "DATE-OBS" ], [ "Telescope", "TELESCOP" ], [ "Focal length (mm)", "FOCALLEN" ], [ "Camera", "INSTRUME" ], [ "Filter", "FILTER" ], [ "Exposure (seconds)", "EXPTIME", "EXPOSURE" ], [ "Gain", "GAIN" ] ] )
       {
-         let x = asKey( W, ...keys );
+         let x = asKey( W, ...keys ).replace( /^(\d+)\.0*$/, "$1" );
          if ( x ) facts.push( { name: label, value: x } );
       }
       facts.push( { name: "Size (pixels)", value: v.image.width + " x " + v.image.height } );

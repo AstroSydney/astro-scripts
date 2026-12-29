@@ -23,16 +23,16 @@ exit /b %result%
 T = [
  ("First night starter", "Easy", "One target, all night. It cools, focuses, centres, guides, takes pictures, then parks and warms up. There is a mono version and a colour version.", "Fill in your target in step 2. The mono version uses a filter called L."),
  ("Dark library builder", "Easy", "Takes 50 bias frames and 20 darks each of 60, 120, 180 and 300 seconds on a cloudy night. Allow about four and a half hours.", "Set the temperature you use for your pictures. The telescope does not move."),
- ("Dawn flats", "Medium", "Takes 20 sky flats for each filter as the sky brightens, and finishes by sunrise. There is a mono version and a colour version.", "Start it after sunset. Delete the filters you did not use. It points the telescope high in the west, away from the Sun."),
+ ("Dawn flats", "Medium", "Takes 20 sky flats for each filter as the sky brightens, and finishes by sunrise. There is a mono version and a colour version.", "Start it after sunset. In the mono version, delete the filters you did not use. It points the telescope high in the west, away from the Sun."),
  ("LRGB night (mono)", "Medium", "Takes L, R, G and B in turn, about an hour a round, and refocuses at each filter change.", "Fill in your target and check the four filters."),
- ("Two-target night", "Medium", "Starts on one target and moves to a second when the first drops below 30 degrees. It handles the meridian flip on both.", "Put the target that sets first in step 2 and the other in step 3."),
+ ("Two-target night", "Medium", "Starts on one target and moves to a second when the first drops below 30 degrees. It handles the meridian flip on both.", "Put the target that sets first in step 2 and the other in step 3. With a mono camera, choose a filter in both steps, because they start out blank."),
  ("Moonlight narrowband (mono)", "Advanced", "Takes Ha while the Moon is up and OIII while it is down. It switches by itself.", "Your filters need to be called Ha and OIII, or choose them again in each step."),
 ]
 H = [
- ("Pre-flight check", "Easy", "Checks disk space, the clock, sleep settings, power and waiting Windows updates before you start.", "It changes nothing. It tells you what to fix and where."),
- ("Night pack-up", "Easy", "Copies the night's pictures to a second drive, sorted by target, filter and date, and checks every copy.", "It never moves, changes or deletes your originals. Run it again and it carries on where it stopped."),
+ ("Pre-flight check", "Easy", "Checks disk space, the clock, sleep settings, power and waiting Windows updates before you start.", "It tells you what to fix and where, and changes no settings. To test saving, it makes one tiny file and removes it."),
+ ("Night pack-up", "Easy", "Copies the night's pictures to a second drive, sorted by target, filter and date, and checks every copy.", "It never moves, changes or deletes your originals. Run it again and it carries on where it stopped. If the backup folder is new, it makes it."),
  ("Morning report", "Medium", "Makes a one-page summary: hours for each filter, star size through the night, and pictures worth a second look.", "The page opens in your browser and is saved in Documents > AstroSydney reports."),
- ("Hours tracker", "Medium", "Adds up hours for each target and filter over all your nights, and shows what is left to reach your goal.", "Type your goals in Hours goals.csv, which it makes next to the report on the first run."),
+ ("Hours tracker", "Medium", "Adds up hours for each target and filter over all your nights, and shows what is left to reach your goal.", "Panels of a mosaic count as one target. Type your goals in Hours goals.csv, which it makes next to the report on the first run."),
 ]
 sec = lambda L: "\n".join(f"<h3>{n} <span>{d}</span></h3>\n<p>{a} {b}</p>" for n, d, a, b in L)
 page = f"""<!DOCTYPE html>
@@ -44,7 +44,7 @@ page = f"""<!DOCTYPE html>
 <h2>What you need</h2>
 <ul><li>Windows 10 or 11, and N.I.N.A. 3.0 or later.</li>
 <li>Your location set in N.I.N.A., so it knows when it gets dark.</li>
-<li>Plate solving that already works, for centring. A focuser and a guider are helpful. Without them N.I.N.A. marks those steps as failed and carries on.</li>
+<li>Plate solving that already works, for centring. If centring fails twice, that target is skipped, so you don't get a night of pictures of the wrong place. A focuser and a guider are helpful. Without them N.I.N.A. marks those steps as failed and carries on.</li>
 <li>For the helper scripts, pictures saved as FITS or XISF. N.I.N.A. can start out set to TIFF, so check <b>Options &gt; Imaging</b>.</li></ul>
 <h2>Install</h2>
 <ol><li>Right-click the ZIP you downloaded, choose <b>Properties</b>, tick <b>Unblock</b> if you see it, and press OK. Then right-click it again and choose <b>Extract All</b>.</li>
@@ -56,7 +56,8 @@ page = f"""<!DOCTYPE html>
 <li>Fill in your target, then check the temperature, exposure times and filters. Change anything you like.</li>
 <li>Press start. A message asks you to check everything before anything moves.</li></ol>
 <p>Filters are matched by name: L, R, G, B, Ha, OIII and SII. If yours are named differently they show up blank, so choose them yourself.</p>
-<p>All templates start at minus 10 degrees and use the gain and offset set in N.I.N.A. They wait for darkness, and stop when the target drops below 30 degrees or dawn arrives.</p>
+<p>All templates use the gain and offset set in N.I.N.A. The ones that photograph a target cool the camera to minus 10 degrees, wait for darkness, and stop when the target drops below 30 degrees or dawn arrives. Dark library builder also cools to minus 10 degrees, but runs at any time. Dawn flats waits for dawn, stops at sunrise and leaves the camera temperature as it is, so cool the camera first if you want to.</p>
+<p>Make sure autofocus works on your telescope first. The night templates refocus after a change of 2 degrees, and if autofocus keeps failing, N.I.N.A. can try again before every picture. If that happens, delete the refocus trigger called <b>AF After Temperature Change</b>.</p>
 <h2>The templates</h2>
 {sec(T)}
 <h2>Use a helper script</h2>

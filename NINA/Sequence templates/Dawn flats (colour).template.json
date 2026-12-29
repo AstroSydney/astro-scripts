@@ -31,7 +31,7 @@
       {
         "$id": "5",
         "$type": "NINA.Sequencer.SequenceItem.Utility.MessageBox, NINA.Sequencer",
-        "Text": "This points the telescope high in the west at dawn. Check that it is free to move there, and delete any filters you did not use tonight. Choose Cancel to stop.",
+        "Text": "This points the telescope high in the west at dawn. Check that it is free to move there. Choose Stop Sequence to stop.",
         "Name": "Message Box",
         "ErrorBehavior": 0,
         "Attempts": 1,

@@ -44,6 +44,10 @@ const AS_EDITION = "${ed}";
       let body = [ head, src( "core" ), src( "ui" ), ...extra.map( src ), fs.readFileSync( path.join( R, "scripts", file + ".js" ), "utf8" ).trim() ].join( "\n\n" ) + "\n";
       let rogue = body.split( "\n" ).filter( l => /^\s*#/.test( l ) && !/^#(engine|feature-)/.test( l ) );
       if ( rogue.length ) throw new Error( file + " has lines the preprocessor would misread: " + rogue );
+      // PixInsight's preprocessor takes // and /* as a comment even inside a
+      // regular expression, which cuts the line and stops the script opening.
+      let cut = body.split( "\n" ).filter( l => !/^\s*(\/\/|#)/.test( l ) && /\/\/|\/\*/.test( l.replace( /"(\\.|[^"\\])*"|'(\\.|[^'\\])*'|`[^`]*`/g, "S" ) ) );
+      if ( cut.length ) throw new Error( file + " has // or /* inside code: " + cut );
       fs.writeFileSync( path.join( R, "dist", ed, "AstroSydney-" + file + ".js" ), body );
    }
 }

@@ -39,6 +39,7 @@ for f in sorted(glob.glob(OUT + "/*.template.json")):
         if "$id" in o:
             if o["$id"] in ids: fail(f, "double id")
             ids[o["$id"]] = o
+            if ".DateTimeProvider." in o["$type"] and sum(x["$type"] == o["$type"] for x in ids.values() if isinstance(x, dict) and "$type" in x) > 1: fail(f, "a second full copy of " + o["$type"])
         t = o["$type"]
         if t.startswith("System."): return walk(o["$values"], owner)
         full, dll = t.split(", "); short = full.split(".")[-1]; used.add(short)

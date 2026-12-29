@@ -8,9 +8,9 @@ asRunTool( {
    check: v => asIsLinear( asFit( asRead( v.image ), 600 ) ) != asIsLinear( asFit( asRead( v.ha ), 600 ) ) ? "One image is stretched and the other is not. Use two unstretched images (best) or two stretched ones." : null,
    extras: [ { key: "glow", label: "Pure Ha glow" } ],
    params: [
-      { key: "amount", label: "Ha strength", min: 0, max: 3, def: 1, tip: "How much extra glow is added." },
+      { key: "amount", label: "Ha strength", min: 0, max: 3, def: 0.4, tip: "How much extra glow is added. Raise it for a faint nebula." },
       { key: "clean", label: "Starlight removal", min: 0.5, max: 1.5, def: 1, tip: "Raise it if stars or the sky turn red. Lower it if faint nebula is missing." },
-      { key: "pink", label: "Pink tint", min: 0, max: 0.6, def: 0.2, tip: "Real hydrogen also glows a little in blue. This turns deep red into a natural pinkish red." }
+      { key: "pink", label: "Pink tint", min: 0, max: 0.6, def: 0.08, tip: "Real hydrogen also glows a little in blue. This turns deep red into a natural pinkish red." }
    ],
    prepare: q => {
       let R = q.image.c[0], H = q.ha.c[0], a = asStats( R ), b = asStats( H );

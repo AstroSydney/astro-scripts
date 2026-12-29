@@ -25,7 +25,7 @@ $exit = Invoke-Helper {
     Write-Host ''
     Write-Host "Night pack-up $AsVersion" -ForegroundColor Cyan
     $from = Resolve-Folder $Pictures 'Pictures' 'Choose the folder where N.I.N.A. saves your pictures.' (-not $Quiet) $ChangeFolder
-    $to = Resolve-Folder $Backup 'Backup' 'Now choose the backup folder, on a different drive.' (-not $Quiet) $ChangeFolder
+    $to = Resolve-Folder $Backup 'Backup' 'Now choose the backup folder, on a different drive.' (-not $Quiet) $ChangeFolder $true
     $sep = [IO.Path]::DirectorySeparatorChar
     $a = $from.TrimEnd($sep) + $sep; $b = $to.TrimEnd($sep) + $sep
     if ($a.StartsWith($b, 'OrdinalIgnoreCase') -or $b.StartsWith($a, 'OrdinalIgnoreCase')) { throw 'The backup folder and the pictures folder overlap. Run it again with -ChangeFolder and choose a folder on another drive.' }
@@ -90,7 +90,7 @@ $exit = Invoke-Helper {
         Write-Host 'Your originals are safe. Fix the problem and run it again: it carries on where it stopped.' -ForegroundColor Red
         return 1
     }
-    if ($n.Unreadable.Count) { Write-Host "$($n.Unreadable.Count) damaged or unreadable files were not copied." -ForegroundColor Yellow; return 1 }
+    if ($n.Unreadable.Count) { Write-Host "$($n.Unreadable.Count) damaged or unreadable $(if ($n.Unreadable.Count -eq 1) {'file was'} else {'files were'}) not copied." -ForegroundColor Yellow; return 1 }
     Write-Host 'Every copy matches its original.' -ForegroundColor Green
     return 0
 }

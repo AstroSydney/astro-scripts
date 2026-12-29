@@ -20,7 +20,7 @@ function world( opt = {} )
    };
    const getter = f => { f.isGet = true; return f; };
    const M = names => Object.fromEntries( names.split( " " ).map( n => [ n, function() { return this; } ] ) );
-   const ctl = Object.assign( M( "setScaledMinSize setScaledFixedWidth setScaledMinHeight adjustToContents update show" ), { logicalPixelsToPhysical: x => x, scaledResource: r => { if ( typeof r != "string" ) throw new Error( "icon" ); return r; } } );
+   const ctl = Object.assign( M( "setFixedSize setScaledMinSize setScaledFixedWidth setScaledMinHeight adjustToContents update show" ), { logicalPixelsToPhysical: x => x, scaledResource: r => { if ( typeof r != "string" ) throw new Error( "icon" ); return r; } } );
    const Control = cls( "Control", function( p ) { this.width = 700; this.height = 520; this.visible = true; this.enabled = true; }, ctl );
    const sub = ( name, extra = () => {}, m = {}, s = {} ) => cls( name, function( ...a ) { this.width = 700; this.height = 520; this.enabled = true; this.visible = true; extra.apply( this, a ); }, Object.assign( {}, ctl, m ), s );
    const Rect = cls( "Rect", function( a, b, c, d ) { if ( ![ a, b, c, d ].every( Number.isFinite ) ) throw new Error( "Rect NaN" ); Object.assign( this, { x0: a, y0: b, x1: c, y1: d } ); } );
@@ -68,7 +68,7 @@ function world( opt = {} )
       PSF: { fitStars( I, S, f ) { rec( "PSF!", "fitStars" ); let w = I.width, a = I.c[0]; return S.map( s => { let bg = 1, sm = 0, xx = 0, yy = 0; for ( let d = -7; d <= 7; ++d ) bg = Math.min( bg, a[( s.y - 7 ) * w + s.x + d] );
          let half = bg + ( a[s.y * w + s.x] - bg ) / 2, run = ( dx, dy ) => { let n = 0; for ( ; n < 7 && a[( s.y + dy * n ) * w + s.x + dx * n] > half; ++n ); return n; };
          let fx = run( 1, 0 ) + run( -1, 0 ) - 1, fy = run( 0, 1 ) + run( 0, -1 ) - 1; return { isValid: fx > 0 && fy > 0, fwhmX: fx, fwhmY: fy, x: s.x, y: s.y }; } ); } },
-      PSFunction: enumOf( "PSFunction", "Moffat4" ), ColorSpace: enumOf( "ColorSpace", "Gray RGB" ), UndoFlag: enumOf( "UndoFlag", "NoSwapFile" ), StdIcon: enumOf( "StdIcon", "Information Question Warning" ), StdButton: enumOf( "StdButton", "Ok Yes No" ), TextAlignment: enumOf( "TextAlignment", "Left Right Bottom VertCenter Center" ), SourceCodeFlag: enumOf( "SourceCodeFlag", "Minimal" ),
+      FocusStyle: enumOf( "FocusStyle", "NoFocus Tab Click" ), PSFunction: enumOf( "PSFunction", "Moffat4" ), ColorSpace: enumOf( "ColorSpace", "Gray RGB" ), UndoFlag: enumOf( "UndoFlag", "NoSwapFile" ), StdIcon: enumOf( "StdIcon", "Information Question Warning" ), StdButton: enumOf( "StdButton", "Ok Yes No" ), TextAlignment: enumOf( "TextAlignment", "Left Right Bottom VertCenter Center" ), SourceCodeFlag: enumOf( "SourceCodeFlag", "Minimal" ),
       View: { viewById( id ) { rec( "View!", "viewById" ); if ( !/^[A-Za-z_]\w*$/.test( id ) ) throw new Error( "bad id " + id ); let W = G.windows.find( w => w.mainView.id == id ); return W ? W.mainView : null; } },
       CoreApplication: { ensureMinimumVersion() { rec( "CoreApplication!", "ensureMinimumVersion" ); }, processEvents() { rec( "CoreApplication!", "processEvents" ); } },
       console: Object.fromEntries( [ "writeln", "criticalln", "warningln", "noteln", "show" ].map( k => [ k, t => { rec( "Console", k ); G.log.push( k + ": " + t ); } ] ) ),

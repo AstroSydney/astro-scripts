@@ -19,8 +19,10 @@ function asPalettePrepare( ims, brightness )
    for ( let k in ims )
    {
       let a = ims[k].c[0], st = linear ? asStretchFor( ims[k], brightness )[0] : null;
-      let q = asSample( a ), f = x => st ? asCurve( st, x ) : x;
-      out[k] = { st: st, sky: f( asQuantile( q, 0.5 ) ), top: f( asQuantile( q, 0.995 ) ) };
+      // The strength of each gas is measured without stars, which would
+      // otherwise hide how faint a gas is in a crowded field.
+      let t = asFit( ims[k], 500 ), q = asSample( a ), g = asSample( asWithoutStars( t.c[0], t.w, t.h, 3 ) ), f = x => st ? asCurve( st, x ) : x;
+      out[k] = { st: st, sky: f( asQuantile( q, 0.5 ) ), top: f( asQuantile( g, 0.985 ) ) };
    }
    return out;
 }

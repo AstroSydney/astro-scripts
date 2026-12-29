@@ -637,9 +637,23 @@ function asClipped( im )
 function asCleanFrame( ims )
 {
    let { w, h } = ims[0], x0 = 0, y0 = 0, x1 = w, y1 = h;
-   let bad = ( x, y ) => { let i = y * w + x; for ( let im of ims ) for ( let c of im.c ) if ( !( c[i] > 0 ) ) return true; return false; };
-   let row = y => { let n = 0, t = 0; for ( let x = x0; x < x1; x += 2 ) { ++t; if ( bad( x, y ) ) ++n; } return n / t; };
-   let col = x => { let n = 0, t = 0; for ( let y = y0; y < y1; y += 2 ) { ++t; if ( bad( x, y ) ) ++n; } return n / t; };
+   // Before stretching, one empty channel is enough. After stretching, a dark
+   // sky can reach zero in one colour, so every channel has to be empty.
+   let whole = ims.map( im => !asIsLinear( im ) );
+   let bad = ( x, y ) => { let i = y * w + x; return ims.some( ( im, k ) => whole[k] ? im.c.every( c => !( c[i] > 0 ) ) : im.c.some( c => !( c[i] > 0 ) ) ); };
+   // Only unbroken black stretches count as empty. Scattered black pixels are
+   // just dark sky in a stretched picture.
+   let line = ( from, to, at ) => {
+      let n = 0, t = 0, run = 0;
+      for ( let i = from; i < to; i += 2 )
+      {
+         ++t;
+         if ( at( i ) ) ++run;
+         else { if ( run >= 6 ) n += run; run = 0; }
+      }
+      return ( run >= 6 ? n + run : n ) / t;
+   };
+   let row = y => line( x0, x1, x => bad( x, y ) ), col = x => line( y0, y1, y => bad( x, y ) );
    for ( ;; )
    {
       if ( x1 - x0 < w * 0.3 || y1 - y0 < h * 0.3 ) return { x0: 0, y0: 0, w: w, h: h, failed: true };

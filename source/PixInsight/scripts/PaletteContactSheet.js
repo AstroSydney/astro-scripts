@@ -12,7 +12,7 @@ asRunTool( {
    params: [
       { key: "palette", label: "Style", type: "choice", items: AS_PALETTES.map( p => p.label ), def: 1, tip: "The colour style. Styles marked SHO, HSO and HOS need an SII image." },
       { key: "bright", label: "Brightness", min: 0.06, max: 0.35, def: 0.16, tip: "Used only when your images have not been stretched yet." },
-      { key: "balance", label: "Lift weak gases", min: 0, max: 1, def: 0.8, tip: "OIII and SII are usually much fainter than Ha. This lifts them so their colours show." },
+      { key: "balance", label: "Lift weak gases", min: 0, max: 1, def: 0.3, tip: "OIII and SII are usually much fainter than Ha. This lifts them so their colours show." },
       { key: "green", label: "Reduce green", min: 0, max: 1, def: 0.4, tip: "Turns heavy green into gold and brown." },
       { key: "sat", label: "Colour strength", min: 0, max: 2, def: 1.15, tip: "1 leaves the colours as they are." }
    ],

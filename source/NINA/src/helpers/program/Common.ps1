@@ -250,9 +250,25 @@ function Select-Folder([string]$Question) {
     if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { return $d.SelectedPath }
 }
 
+# Tidies a typed folder. Windows turns "D:\Pictures\" into D:\Pictures" because of the last backslash.
+function Repair-Path([string]$Path) {
+    $p = $Path.Trim()
+    if ($p.EndsWith('"')) { $p = $p.TrimEnd('"') }
+    if ($p.Contains('"')) { throw 'The folder could not be understood. Leave off the last \ before the closing quote mark, for example "D:\My pictures".' }
+    if ($p -match '^[A-Za-z]:$') { $p += '\' }
+    return $p
+}
+
 # Uses the folder given, then the one remembered, then asks.
-function Resolve-Folder([string]$Given, [string]$Name, [string]$Question, [bool]$MayAsk, [bool]$AskAgain) {
+function Resolve-Folder([string]$Given, [string]$Name, [string]$Question, [bool]$MayAsk, [bool]$AskAgain, [bool]$MayBeNew) {
     if ($Given) {
+        $Given = Repair-Path $Given
+        if ($MayBeNew -and -not (Test-Path -LiteralPath $Given)) {
+            # A new folder is fine as long as its drive is there. It is made when the first picture is copied.
+            $full = ''
+            try { $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Given) } catch { }
+            if ($full -and (Test-Path -LiteralPath ([IO.Path]::GetPathRoot($full)))) { return $full }
+        }
         if (-not (Test-Path -LiteralPath $Given -PathType Container)) { throw "This folder can't be found: $Given" }
         return (Resolve-Path -LiteralPath $Given).ProviderPath
     }
@@ -286,6 +302,27 @@ function Get-Median($Values) {
     $v = @($Values | Sort-Object)
     if ($v.Count -eq 0) { return 0 }
     return $v[[Math]::Floor($v.Count / 2)]
+}
+
+# Reads a typed date: 2026-12-24 always works, and so does the way this computer writes dates.
+function ConvertTo-Day([string]$Text) {
+    $t = [datetime]::MinValue; $none = [Globalization.DateTimeStyles]::None
+    if ([datetime]::TryParseExact($Text.Trim(), [string[]]('yyyy-M-d', 'yyyy/M/d', 'yyyyMMdd'), $Invariant, $none, [ref]$t)) { return $t.Date }
+    if ([datetime]::TryParse($Text, [Globalization.CultureInfo]::CurrentCulture, $none, [ref]$t)) { return $t.Date }
+    throw "The date '$Text' could not be understood. Write it as year-month-day, for example 2026-12-24."
+}
+
+# 'M 42 Panel 3' belongs to the mosaic 'M 42'. Other names come back unchanged.
+function Get-MosaicName([string]$Target) {
+    $n = [regex]::Replace($Target, '[\s_\-,]*\(?(?<![A-Za-z])(panel|pane|tile)[\s_\-#]*\d+([\s_\-x]+\d+)?\)?\s*$', '', 'IgnoreCase')
+    if ($n.Trim()) { return $n.Trim() }
+    return $Target
+}
+
+# The same picture saved in two folders gets the same id.
+function Get-FrameId($f) {
+    if ($f.Stamp) { return "$($f.Stamp)|$($f.Camera)|$($f.Filter)|$($f.Seconds)" }
+    return "$($f.File.Name)|$($f.File.Length)"
 }
 
 function ConvertTo-SafeName([string]$Name) {
@@ -346,7 +383,7 @@ function Get-FrameInfo($File) {
 function Get-NightFrames([string]$Folder, $Night) {
     $files = @(Find-FrameFiles $Folder)
     if ($files.Count -eq 0) { throw "There are no FITS or XISF pictures in $Folder. If N.I.N.A. saves yours as TIFF, change Options > Imaging > File Settings to FITS or XISF." }
-    if ($Night) { $day = ([datetime]$Night).Date; $near = $files }
+    if ($Night) { $day = ConvertTo-Day $Night; $near = $files }
     else {
         $newest = ($files | Measure-Object LastWriteTime -Maximum).Maximum
         $near = @($files | Where-Object { $_.LastWriteTime -gt $newest.AddDays(-2) })
@@ -376,7 +413,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.scroll{overflow-x:
 '@
 
 function Save-Report([string]$Name, [string]$Title, [string]$Body, [string]$OutFolder) {
-    if (-not $OutFolder) {
+    if ($OutFolder) { $OutFolder = Repair-Path $OutFolder }
+    else {
         $docs = [Environment]::GetFolderPath('MyDocuments')
         if (-not $docs) { $docs = [IO.Path]::GetTempPath() }
         $OutFolder = Join-Path $docs 'AstroSydney reports'

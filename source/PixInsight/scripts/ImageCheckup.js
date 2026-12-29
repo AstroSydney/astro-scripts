@@ -13,7 +13,7 @@ function asCheckup( im, stars, info )
 
    // A tilt from one side to the other. A nebula in the middle barely affects it.
    let slope = Math.max( ...im.c.map( a => { let b = asFitBackground( a, im.w, im.h, 1 ); return b.range / Math.max( 1e-6, b.level ); } ) );
-   if ( slope > 0.3 ) add( 2, "Sky glow", "One part of the sky is clearly brighter than the rest. City light or the Moon usually causes this.", "Run " + gradientTool + " to even out the sky." );
+   if ( slope > 0.3 ) add( 2, "Sky glow", "One part of the picture is clearly brighter than the rest. City light or the Moon usually causes this.", "Run " + gradientTool + ". If dust or nebula fills your picture, this may be real, so compare before and after." );
    else if ( slope > 0.1 ) add( 1, "Sky glow", "There is a mild brightness slope across the sky.", "Run " + gradientTool + " for an even background." );
    else add( 0, "Sky glow", "The background is even." );
 

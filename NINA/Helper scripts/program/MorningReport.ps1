@@ -15,8 +15,10 @@ function New-StarChart($Points) {
     $svg = "<svg viewBox=`"0 0 $wide $tall`" role=`"img`" aria-label=`"Star size through the night`" font-size=`"13`" fill=`"var(--soft)`">"
     $step = [Math]::Max(1, [Math]::Ceiling($top / 5))
     for ($s = 0; $s -le $top; $s += $step) { $y = & $n (& $fy $s); $svg += "<line x1=`"$padL`" x2=`"$($wide - $padR)`" y1=`"$y`" y2=`"$y`" stroke=`"var(--line)`"/><text x=`"$($padL - 8)`" y=`"$y`" dy=`"4`" text-anchor=`"end`">$s</text>" }
-    $hs = [Math]::Max(1, [Math]::Ceiling(($t1 - $t0) / 8))
-    for ($h = [Math]::Ceiling($t0); $h -le $t1; $h += $hs) { $x = & $n (& $fx $h); $svg += "<text x=`"$x`" y=`"$($tall - 10)`" text-anchor=`"middle`">$(([datetime]::Today.AddHours(12 + $h)).ToString('h tt', $Invariant))</text>" }
+    $span = $t1 - $t0
+    $hs = if ($span -le 1.5) { 0.25 } elseif ($span -le 4) { 0.5 } else { [Math]::Ceiling($span / 8) }
+    $clock = if ($hs -lt 1) { 'h:mm tt' } else { 'h tt' }
+    for ($h = [Math]::Ceiling($t0 / $hs) * $hs; $h -le $t1; $h += $hs) { $x = & $n (& $fx $h); $svg += "<text x=`"$x`" y=`"$($tall - 10)`" text-anchor=`"middle`">$(([datetime]::Today.AddHours(12 + $h)).ToString($clock, $Invariant))</text>" }
     $inks = 'var(--teal)', 'var(--rust)', '#8a63c9', '#b8860b', '#4c8b3f', '#3d74c7', '#b04a86'
     $i = 0; $key = ''
     foreach ($g in ($Points | Group-Object Filter | Sort-Object Name)) {
@@ -43,7 +45,13 @@ $exit = Invoke-Helper {
     Write-Host 'Reading your pictures...'
     $n = Get-NightFrames $folder $Night
     $day = $n.Night.ToString('d MMMM yyyy', $Invariant)
-    $lights = @($n.Frames | Where-Object { $_.Type -eq 'LIGHT' })
+    $seen = @{}; $twice = 0
+    $lights = @(foreach ($f in $n.Frames) {
+        if ($f.Type -ne 'LIGHT') { continue }
+        $id = Get-FrameId $f
+        if ($seen.ContainsKey($id)) { $twice++; continue }
+        $seen[$id] = 1; $f
+    })
     $other = @($n.Frames | Where-Object { $_.Type -ne 'LIGHT' })
 
     $i = 0; $unmeasured = @()
@@ -51,33 +59,55 @@ $exit = Invoke-Helper {
         $i++
         if (-not $Quiet) { Write-Progress -Activity 'Measuring stars' -Status "$i of $($lights.Count)" -PercentComplete (100 * $i / $lights.Count) }
         $m = [AstroSydney.Frame]::Measure($f.File.FullName)
-        $f | Add-Member -NotePropertyMembers @{ Size = $m.Size; Stars = $m.Stars; Sky = $m.Background; Why = @() }
+        $f | Add-Member -NotePropertyMembers @{ Size = $m.Size; Stars = $m.Stars; Sky = $m.Background; Why = @(); Mosaic = (Get-MosaicName $f.Target); Blank = $false; Compared = $false }
         if ($m.Problem) { $unmeasured += $f }
     }
     if (-not $Quiet) { Write-Progress -Activity 'Measuring stars' -Completed }
 
-    # Compare each picture with the others of the same target, filter and exposure.
-    foreach ($g in ($lights | Where-Object { $unmeasured -notcontains $_ } | Group-Object Target, Filter, Seconds)) {
+    # These need nothing to compare with, so every measured picture gets them.
+    $measured = @($lights | Where-Object { $unmeasured -notcontains $_ })
+    foreach ($f in $measured) {
+        if ($f.Sky -ge 40000) { $f.Blank = $true; $f.Why += 'Almost completely white: dawn, a light or a very bright sky.' }
+        elseif ($f.Stars -eq 0) { $f.Blank = $true; $f.Why += 'No stars were found: cloud, a cover left on, or a very bright sky.' }
+    }
+    # The sky is much the same for every target, so small sets are compared across the whole night.
+    # White pictures are left out, or they would make a bright sky look normal.
+    foreach ($g in ($measured | Where-Object { -not $_.Blank } | Group-Object Filter, Seconds)) {
+        if ($g.Count -lt 5) { continue }
+        $sky = Get-Median ($g.Group | ForEach-Object Sky)
+        foreach ($f in $g.Group) { if ($sky -gt 0 -and $f.Sky -gt 3 * $sky) { $f.Why += 'Much brighter sky: cloud, moonlight, dawn or a stray light.' } }
+    }
+    # Star size is compared across all panels of a mosaic.
+    foreach ($g in ($measured | Where-Object { -not $_.Blank } | Group-Object Mosaic, Filter, Seconds)) {
         if ($g.Count -lt 5) { continue }
         $size = Get-Median ($g.Group | Where-Object { $_.Size -gt 0 } | ForEach-Object Size)
+        foreach ($f in $g.Group) {
+            $f.Compared = $true
+            if ($size -gt 0 -and $f.Size -gt 1.25 * $size -and $f.Size -gt $size + 0.6) { $f.Why += ('Stars are {0:0}% bigger than usual: focus, wind or tracking.' -f (100 * ($f.Size / $size - 1))) }
+        }
+    }
+    # Star count depends on where the telescope points, so it is compared within one target only.
+    foreach ($g in ($measured | Where-Object { -not $_.Blank } | Group-Object Target, Filter, Seconds)) {
+        if ($g.Count -lt 5) { continue }
         $stars = Get-Median ($g.Group | ForEach-Object Stars)
         $sky = Get-Median ($g.Group | ForEach-Object Sky)
         foreach ($f in $g.Group) {
-            if ($size -gt 0 -and $f.Size -gt 1.25 * $size -and $f.Size -gt $size + 0.6) { $f.Why += ('Stars are {0:0}% bigger than usual: focus, wind or tracking.' -f (100 * ($f.Size / $size - 1))) }
             if ($stars -ge 10 -and $f.Stars -lt 0.5 * $stars) { $f.Why += "Only $($f.Stars) stars, usually $stars`: cloud or dew." }
-            if ($sky -gt 0 -and $f.Sky -gt 1.5 * $sky) { $f.Why += 'Much brighter sky: cloud, moonlight, dawn or a stray light.' }
+            if ($sky -gt 0 -and $f.Sky -gt 1.5 * $sky -and -not ($f.Why -match '^Much brighter')) { $f.Why += 'Much brighter sky: cloud, moonlight, dawn or a stray light.' }
         }
     }
     foreach ($f in $lights) { if ($null -ne $f.SetTemp -and $null -ne $f.Temp -and [Math]::Abs($f.SetTemp - $f.Temp) -gt 1.5) { $f.Why += ('The camera was at {0:0.0} C instead of {1:0.0} C.' -f $f.Temp, $f.SetTemp) } }
     $look = @($lights | Where-Object { $_.Why.Count })
+    $few = @($measured | Where-Object { -not $_.Compared -and -not $_.Why.Count }).Count + $unmeasured.Count
 
     $e = { param($t) ConvertTo-Html-Text $t }
     $sum = ($lights | Measure-Object Seconds -Sum).Sum
     $html = "<h1>Morning report</h1><p class=`"soft`">Night of $day</p>"
     if ($lights.Count) {
         $good = $lights.Count - $look.Count
-        $html += "<p class=`"big`">$($lights.Count) pictures, $(Format-Hours $sum) of exposure. "
-        $html += if ($look.Count) { "$good look fine and $($look.Count) $(if ($look.Count -eq 1) {'is'} else {'are'}) worth a second look.</p>" } else { 'Nothing stands out as a problem.</p>' }
+        $html += "<p class=`"big`">$($lights.Count) picture$(if ($lights.Count -ne 1) {'s'}), $(Format-Hours $sum) of exposure. "
+        $html += if ($look.Count) { "$good $(if ($good -eq 1) {'looks'} else {'look'}) fine and $($look.Count) $(if ($look.Count -eq 1) {'is'} else {'are'}) worth a second look.</p>" } elseif ($few -eq $lights.Count) { 'No blank or washed-out pictures were found, but there were too few alike to check focus and cloud.</p>' } else { 'Nothing stands out as a problem.</p>' }
+        if ($few -and $few -lt $lights.Count) { $html += "<p>$few $(if ($few -eq 1) {'picture was'} else {'pictures were'}) not fully checked, because there were too few alike to compare or the stars could not be measured.</p>" }
         $html += '<h2>What you captured</h2><div class="scroll"><table><tr><th>Target</th><th>Filter</th><th class="n">Pictures</th><th class="n">Exposure</th><th class="n">Star size</th></tr>'
         foreach ($g in ($lights | Group-Object Target, Filter | Sort-Object Name)) {
             $s = Get-Median ($g.Group | Where-Object { $_.Size -gt 0 } | ForEach-Object Size)
@@ -91,18 +121,19 @@ $exit = Invoke-Helper {
             $html += '<p>Open these before you stack. Nothing has been moved or deleted.</p><div class="scroll"><table><tr><th>Time</th><th>Picture</th><th>Why</th></tr>'
             foreach ($f in $look) { $html += "<tr><td style=`"white-space:nowrap`">$($f.When.ToString('h:mm tt', $Invariant))</td><td>$(& $e $f.File.Name)</td><td>$(& $e ($f.Why -join ' '))</td></tr>" }
             $html += '</table></div>'
-        } else { $html += '<p>No picture was clearly worse than the others like it.</p>' }
+        } else { $html += '<p>No problems were found in the pictures that could be checked.</p>' }
     } else { $html += '<p class="big">There were no light frames that night.</p>' }
     if ($other.Count) {
-        $names = @{ DARK = 'darks'; BIAS = 'bias'; FLAT = 'flats'; FLATDARK = 'flat darks'; SNAPSHOT = 'snapshots' }
-        $html += "<h2>Also saved</h2><p>$((($other | Group-Object Type | Sort-Object Name) | ForEach-Object { "$($_.Count) $($names[$_.Name])" }) -join ', ').</p>"
+        $names = @{ DARK = 'dark'; BIAS = 'bias'; FLAT = 'flat'; FLATDARK = 'flat dark'; SNAPSHOT = 'snapshot' }
+        $html += "<h2>Also saved</h2><p>$((($other | Group-Object Type | Sort-Object Name) | ForEach-Object { "$($_.Count) $($names[$_.Name])$(if ($_.Count -ne 1 -and $_.Name -ne 'BIAS') {'s'})" }) -join ', ').</p>"
     }
     if ($n.Unreadable.Count) { $html += "<h2>Could not be opened</h2><p>$(($n.Unreadable | ForEach-Object { & $e $_.File.Name }) -join ', ')</p>" }
-    $html += '<h2>How it decides</h2><p>Each picture is compared with the others of the same target, filter and exposure, using the middle of the frame. It needs at least five to compare. Star size is the half flux radius, close to the HFR that N.I.N.A. shows but not identical.'
+    if ($twice) { $html += "<h2>Notes</h2><p>$twice duplicate $(if ($twice -eq 1) {'copy was'} else {'copies were'}) counted once.</p>" }
+    $html += '<h2>How it decides</h2><p>Every picture is checked for a white sky and missing stars, using the middle of the frame. Each one is then compared with the others of the same target, filter and exposure, when there are at least five. Panels of a mosaic are compared together for star size. Star size is the half flux radius, close to the HFR that N.I.N.A. shows but not identical.'
     if ($unmeasured.Count) { $html += " Stars could not be measured in $($unmeasured.Count) $(if ($unmeasured.Count -eq 1) {'picture'} else {'pictures'})." }
     $html += '</p>'
     $path = Save-Report ('Morning report ' + $n.Night.ToString('yyyy-MM-dd', $Invariant)) "Morning report, $day" $html $ReportFolder
-    Write-Host "Night of ${day}: $($lights.Count) pictures, $(Format-Hours $sum), $($look.Count) worth a second look."
+    Write-Host "Night of ${day}: $($lights.Count) picture$(if ($lights.Count -ne 1) {'s'}), $(Format-Hours $sum), $($look.Count) worth a second look."
     Write-Host "Saved: $path" -ForegroundColor Green
     if (-not $Quiet) { Start-Process $path }
     return 0

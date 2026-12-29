@@ -113,7 +113,7 @@ class FrameSorterDialog extends AsDialog
       let files = [];
       for ( let e of [ "fit", "fits", "fts", "xisf", "cr2", "cr3", "nef", "arw", "raf", "dng", "FIT", "FITS", "CR2", "CR3", "NEF", "ARW", "RAF", "DNG", "XISF" ] )
          files = files.concat( File.searchDirectory( dir + "/*." + e, true ) );
-      files = Array.from( new Set( files ) ).filter( f => !/\/Rejected\//.test( f ) ).sort();
+      files = Array.from( new Set( files ) ).filter( f => !f.includes( "/Rejected/" ) ).sort();
       if ( files.length == 0 ) throw new Error( "No FITS, XISF or camera raw files were found in that folder." );
       this.folder.text = dir;
       this.dir = dir;
@@ -191,6 +191,7 @@ class FrameSorterDialog extends AsDialog
          n.checked = f.keep;
          n.frame = f;
          [ "", f.name, f.group, String( f.stars ), f.size.toFixed( 2 ), f.shape.toFixed( 2 ), f.sky.toFixed( 4 ), f.why ].forEach( ( t, i ) => { if ( i ) n.setText( i, t ); } );
+         n.setToolTip( 7, f.why );
          if ( !f.keep ) n.setTextColor( 7, 0xffd0392b );
       }
       for ( let i = 0; i < 8; ++i ) this.tree.adjustColumnWidthToContents( i );

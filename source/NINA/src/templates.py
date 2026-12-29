@@ -199,7 +199,7 @@ def finish(number=3):
 
 
 ASK = ("Before you press Continue, check three things: your target is filled in, your filters are right, and the "
-       "telescope is free to move. Choose Cancel to stop.")
+       "telescope is free to move. Choose Stop Sequence to stop.")
 CARE = [refocus_temp(2), refocus_stars(15), flip()]
 
 
@@ -215,7 +215,8 @@ def one_target(blocks, extra_conditions=(), triggers=()):
 TEMPLATES = {
     "First night starter (colour)": lambda: container(None, [
         note("One target, all night, with a colour camera. Fill in step 2. Everything else can stay as it is."),
-        ask(ASK), start(), one_target([shoot(None, 20, 180, 3)]), finish()]),
+        ask("Before you press Continue, check two things: your target is filled in, and the telescope is free to move. "
+            "Choose Stop Sequence to stop."), start(), one_target([shoot(None, 20, 180, 3)]), finish()]),
 
     "First night starter (mono)": lambda: container(None, [
         note("One target and one filter, all night, with a mono camera. Fill in step 2 and choose your filter there."),
@@ -237,9 +238,9 @@ TEMPLATES = {
 
     "Two-target night": lambda: container(None, [
         note("Starts on the first target and moves to the second when the first drops below 30 degrees. "
-             "Put the target that sets first in step 2."),
-        ask("Before you press Continue, check that BOTH targets are filled in, your filters are right, and the telescope "
-            "is free to move. Choose Cancel to stop."),
+             "Put the target that sets first in step 2. With a mono camera, choose a filter in BOTH targets, or it uses whichever filter is already in place."),
+        ask("Before you press Continue, check that BOTH targets are filled in, a filter is chosen in both if your camera is mono, and the telescope "
+            "is free to move. Choose Stop Sequence to stop."),
         start(),
         target("2. First target", [centre(), focus(), guide(), wait_time("Dusk"),
                                    container("Take pictures until it drops below 30 degrees", [shoot(None, 10, 180, 3)],
@@ -265,8 +266,9 @@ TEMPLATES = {
 def flats(filters, text):
     return lambda: container(None, [
         note(text),
-        ask("This points the telescope high in the west at dawn. Check that it is free to move there, and delete any "
-            "filters you did not use tonight. Choose Cancel to stop."),
+        ask("This points the telescope high in the west at dawn. Check that it is free to move there"
+            + (", and delete any filters you did not use tonight" if len(filters) > 1 else "")
+            + ". Choose Stop Sequence to stop."),
         wait_time("NauticalDawn"),
         container("Sky flats, finished by sunrise", [
             stop_guiding(), unpark(),
@@ -290,6 +292,7 @@ TEMPLATES["Dawn flats (colour)"] = flats(
 class Writer:
     def __init__(self):
         self.n = 0
+        self.shared = {}
 
     def id(self):
         self.n += 1
@@ -297,6 +300,12 @@ class Writer:
 
     def value(self, v, parent):
         if isinstance(v, dict) and "plain" in v:
+            # N.I.N.A. keeps one object per kind of time (dawn, dusk...), so a file may
+            # describe each kind in full only once. Later uses must point to the first.
+            if ".DateTimeProvider." in v["plain"]:
+                if v["plain"] in self.shared:
+                    return {"$ref": self.shared[v["plain"]]}
+                self.shared[v["plain"]] = str(self.n + 1)
             return {"$id": self.id(), "$type": v["plain"], **{k: self.value(x, parent) for k, x in v["props"].items()}}
         if isinstance(v, dict):
             return self.entity(v, parent)

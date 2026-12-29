@@ -1,5 +1,6 @@
 # Pre-flight check 1.0.0, part of the AstroSydney helper scripts (MIT License)
-# Looks for the computer problems that ruin a night. It changes nothing.
+# Looks for the computer problems that ruin a night. It changes no settings.
+# To test saving, it makes one tiny file in the pictures folder and removes it.
 param([string]$Pictures, [switch]$ChangeFolder, [switch]$Quiet)
 . (Join-Path $PSScriptRoot 'Common.ps1')
 
@@ -63,7 +64,8 @@ function Test-RestartWaiting {
 function Get-WaitingUpdates {
     $s = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
     $s.Online = $false   # only what Windows already knows about, so it is quick
-    return [int]$s.Search('IsInstalled=0 and IsHidden=0').Updates.Count
+    # Old optional drivers can sit in the list for years, so they are left out.
+    return [int]$s.Search("IsInstalled=0 and IsHidden=0 and Type='Software' and BrowseOnly=0").Updates.Count
 }
 
 function Get-UpdatesPaused {

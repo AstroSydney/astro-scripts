@@ -27,6 +27,13 @@ class ChannelPrepDialog extends AsDialog
       if ( best < 0 ) best = this.views.findIndex( v => /(^|_)(ha|h)(_|\d|$)/i.test( v.id ) );
       this.ref.currentItem = Math.max( 0, best );
 
+      // With several targets open, tick only the one being lined up. Its name
+      // is what is left after the filter name is taken out.
+      let filter = /(^|_)(l|lum|luminance|r|red|g|green|b|blue|h|ha|h_?alpha|hydrogen_alpha|o|o3|oiii|oxygen_iii|s|s2|sii|sulphur_ii|sulfur_ii)(_|\d|$)/i;
+      let main = this.views[this.ref.currentItem], same = this.views.map( v => filter.test( v.id ) && asStem( v.id, filter ) == asStem( main.id, filter ) );
+      if ( filter.test( main.id ) && this.views.filter( ( v, i ) => same[i] && this.tree.child( i ).checked ).length > 1 )
+         this.views.forEach( ( v, i ) => { if ( !same[i] ) this.tree.child( i ).checked = false; } );
+
       let tick = ( text, tip, on ) => {
          let c = new CheckBox( this );
          c.text = text;
@@ -48,7 +55,11 @@ class ChannelPrepDialog extends AsDialog
       this.sizer.add( this.row( this.label( "Line up to:" ), [ this.ref, 100 ] ) );
       for ( let c of [ this.align, this.crop, this.sky, this.gain ] ) this.sizer.add( c );
       this.sizer.add( this.status );
-      this.sizer.add( this.row( this.siteButton(), null, this.button( "Prepare images", "Makes new images ending in _prep. Your originals are not changed.", () => this.run(), ":/icons/ok.png" ), this.closeButton() ) );
+      this.sizer.add( this.row( this.siteButton(), null, this.button( "Prepare images", "Makes new images ending in _prep. Your originals are not changed.", () => {
+         this.status.text = " ";
+         try { this.run(); }
+         catch ( e ) { this.status.text = "Nothing was made."; throw e; }
+      }, ":/icons/ok.png" ), this.closeButton() ) );
       this.adjustToContents();
    }
 
@@ -85,11 +96,19 @@ class ChannelPrepDialog extends AsDialog
          if ( im.w != base.w || im.h != base.h ) throw new Error( v.id + " is a different size from " + ref.id + ". Turn on \"Line up on the stars\"." );
          return im;
       } );
+      let small = "";
       if ( this.crop.checked )
       {
          say( "Trimming ..." );
          let f = asCleanFrame( ims );
          if ( f.failed ) throw new Error( "The images share too little sky to trim. Check that they all show the same target." );
+         let part = f.w * f.h / ( base.w * base.h );
+         if ( part < 0.7 )
+         {
+            // Name the image that shares the least, so it can be left out.
+            let size = ims.map( im => { let a = asCleanFrame( [ im ] ); return a.failed ? 0 : a.w * a.h; } );
+            small = "\n\nOnly " + Math.round( 100 * part ) + "% of the picture is covered by every image. " + use[size.indexOf( Math.min( ...size ) )].id + " covers the least. For a larger picture, leave it out and run this again.";
+         }
          ims = ims.map( im => asCrop( im, f.x0, f.y0, f.w, f.h ) );
       }
       base = ims[use.indexOf( ref )];
@@ -107,7 +126,7 @@ class ChannelPrepDialog extends AsDialog
          names.push( asShow( im, use[i].id + "_prep", use[i].window, asIsLinear( im ), note ).mainView.id );
       } );
       this.status.text = "Made: " + names.join( ", " );
-      asTell( "Done. New images: " + names.join( ", " ) + "." + ( few.length ? "\n\nStar brightness could not be matched in: " + few.join( ", " ) + "." : "" ) + "\n\nNext: LRGB combine for L, R, G and B, or Palette contact sheet for Ha, OIII and SII." );
+      asTell( "Done. New images: " + names.join( ", " ) + "." + ( few.length ? "\n\nStar brightness could not be matched in: " + few.join( ", " ) + "." : "" ) + small + "\n\nNext: LRGB combine for L, R, G and B, or Palette contact sheet for Ha, OIII and SII." );
    }
 }
 

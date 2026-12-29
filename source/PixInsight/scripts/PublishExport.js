@@ -152,6 +152,8 @@ class PublishDialog extends AsDialog
          this.name = v.id;
          this.small = asFit( this.im, 1000 );
          this.dark = asIsLinear( this.im );
+         let f = asCleanFrame( [ this.im ] );
+         this.edges = !f.failed && f.w * f.h < 0.995 * this.im.w * this.im.h;
          if ( this.title.text == "" ) this.title.text = asKey( v.window, "OBJECT" );
       }
       this.show1();
@@ -172,6 +174,7 @@ class PublishDialog extends AsDialog
       this.preview.setImage( asLabelled( cut, this.title.text.trim(), this.creditText() ) );
       let big = this.frame( this.im, s ), t = [];
       if ( this.dark ) t.push( "<b>This image has not been stretched yet</b>, so it will be saved nearly black. Run Stretch helper first." );
+      if ( this.edges ) t.push( "<b>Your picture has black edges from stacking.</b> Trim them with Guided clean-up first, or they will show." );
       t.push( "Saved size: " + big.W + " x " + big.H + " pixels." );
       if ( big.enlarge > 1.05 ) t.push( "<b>Your picture is too small for this size</b> and would be enlarged " + big.enlarge.toFixed( 1 ) + " times. " + ( big.enlarge > 1.6 ? "It will look soft." : "It should still look fine at arm's length." ) );
       this.status.text = t.join( "<br/>" );

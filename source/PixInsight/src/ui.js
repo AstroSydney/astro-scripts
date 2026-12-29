@@ -164,8 +164,15 @@ class AsPreview extends Frame
 
    grid()
    {
-      let n = this.tiles.length, cols = n <= 3 ? n : ( n <= 4 ? 2 : 3 ), rows = Math.ceil( n / cols );
-      return { cols: cols, rows: rows, w: this.width / cols, h: this.height / rows };
+      // Use the number of columns that shows the pictures largest.
+      let n = this.tiles.length, b = this.tiles[0].bmp, bar = this.logicalPixelsToPhysical( 22 ), best = null;
+      for ( let cols = 1; cols <= n; ++cols )
+      {
+         let rows = Math.ceil( n / cols ), w = this.width / cols, h = this.height / rows;
+         let s = Math.min( ( w - 8 ) / b.width, ( h - bar - 8 ) / b.height );
+         if ( best == null || s > best.s * 1.001 ) best = { cols: cols, rows: rows, w: w, h: h, s: s };
+      }
+      return best;
    }
 
    place( bmp, x, y, w, h )
@@ -204,7 +211,7 @@ class AsPreview extends Frame
                let r = this.place( t.bmp, x + 4, y + 4, g.w - 8, g.h - bar - 8 );
                G.drawScaledBitmap( new Rect( r.x0, r.y0, r.x1, r.y1 ), t.bmp );
                G.pen = new Pen( i == this.chosen ? 0xffe0b252 : 0xffdfe3ea );
-               G.drawTextRect( new Rect( x, y + g.h - bar, x + g.w, y + g.h ), t.label, center );
+               G.drawTextRect( new Rect( x, r.y1, x + g.w, r.y1 + bar ), t.label, center );
                if ( i == this.chosen )
                   G.strokeRect( new Rect( x + 2, y + 2, x + g.w - 2, y + g.h - 2 ), new Pen( 0xffe0b252, 3 ) );
             } );
@@ -241,6 +248,12 @@ class AsDialog extends Dialog
       this.head.wordWrapping = true;
       this.head.margin = 8;
       this.head.text = "<b>" + AS_TITLE + "</b><br/>" + intro;
+      // Pressing Return in a text box clicks a window's default button. This
+      // tiny button catches it, so that Return never makes or opens anything.
+      this.quiet = new PushButton( this );
+      this.quiet.defaultButton = true;
+      this.quiet.focusStyle = FocusStyle.NoFocus;
+      this.quiet.setFixedSize( 1, 1 );
    }
 
    label( text, parent = this )
@@ -338,7 +351,12 @@ class AsToolDialog extends AsDialog
          let box = new ViewList( this );
          box.getMainViews();
          box.toolTip = "<p>" + inp.tip + "</p>";
-         box.onViewSelected = v => { this.choose( inp.key, v ); this.later(); };
+         box.onViewSelected = v => {
+            this.choose( inp.key, v );
+            if ( inp.key == def.starless ) this.ownStarless = true;
+            else if ( def.starless && !this.ownStarless ) this.matchStarless();
+            this.later();
+         };
          let l = this.label( inp.label + ( inp.optional ? " (optional):" : ":" ) );
          l.setScaledFixedWidth( 150 );
          this.lists[inp.key] = box;
@@ -351,6 +369,7 @@ class AsToolDialog extends AsDialog
             this.lists[def.starless].reload();
             this.lists[def.starless].currentView = v;
             this.choose( def.starless, v );
+            this.ownStarless = false;
             this.later();
          } ) );
 
@@ -436,7 +455,7 @@ class AsToolDialog extends AsDialog
             c = new CheckBox( g );
             c.text = p.label;
             c.checked = p.def;
-            c.onCheck = on => { v[p.key] = on; this.changed(); };
+            c.onCheck = on => { v[p.key] = on; this.changed( p.key ); };
             g.sizer.add( c );
          }
          else if ( p.type == "choice" )
@@ -444,7 +463,7 @@ class AsToolDialog extends AsDialog
             c = new ComboBox( g );
             for ( let t of p.items ) c.addItem( t );
             c.currentItem = p.def;
-            c.onItemSelected = i => { v[p.key] = i; this.changed(); };
+            c.onItemSelected = i => { v[p.key] = i; this.changed( p.key ); };
             let l = this.label( p.label + ":", g );
             l.setScaledFixedWidth( 130 );
             g.sizer.add( this.row( l, [ c, 100 ] ) );
@@ -458,7 +477,7 @@ class AsToolDialog extends AsDialog
             c.slider.setRange( 0, 200 );
             c.setPrecision( p.digits === undefined ? 2 : p.digits );
             c.setValue( p.def );
-            c.onValueUpdated = x => { v[p.key] = x; this.changed(); };
+            c.onValueUpdated = x => { v[p.key] = x; this.changed( p.key ); };
             g.sizer.add( c );
          }
          c.toolTip = "<p>" + p.tip + "</p>";
@@ -468,7 +487,20 @@ class AsToolDialog extends AsDialog
       return g;
    }
 
-   changed() { this.chosen = -1; this.later(); }
+   changed( key )
+   {
+      this.chosen = -1;
+      // The side by side versions have their own value for this setting, so
+      // show the result instead. Otherwise nothing would seem to happen.
+      if ( this.mode == "sheet" && this.def.variants( this.views ).some( t => key in t.set ) ) this.showMode( "after" );
+      this.later();
+   }
+
+   showMode( mode )
+   {
+      this.mode = mode;
+      this.modeBox.currentItem = this.modes.findIndex( m => m[0] == mode );
+   }
 
    setValue( key, x )
    {
@@ -481,13 +513,21 @@ class AsToolDialog extends AsDialog
    guess()
    {
       let all = ImageWindow.windows.filter( w => !w.isClosed ).map( w => w.mainView ), taken = new Set;
-      let active = ImageWindow.activeWindow;
+      let active = ImageWindow.activeWindow, stem = null;
       for ( let inp of this.def.inputs )
       {
+         if ( inp.key == this.def.starless ) { this.matchStarless(); continue; }
          let ok = v => !taken.has( v.id ) && ( inp.kind != "mono" || !v.image.isColor ) && ( inp.kind != "color" || v.image.isColor );
          let hit = null;
          if ( inp.match )
-            hit = all.find( v => ok( v ) && inp.match.test( v.id ) );
+         {
+            // Prefer the same target, then images from Channel prep, then the
+            // newest image. The first pick is the target with the most filters.
+            let team = t => this.def.inputs.filter( i => i.match && all.some( v => i.match.test( v.id ) && asStem( v.id, i.match ) === t ) ).length;
+            let fits = all.slice().reverse().filter( v => ok( v ) && inp.match.test( v.id ) ), score = v => ( /_prep\d*$/.test( v.id ) ? 2 : 0 ) + ( stem == null ? 8 * team( asStem( v.id, inp.match ) ) : asStem( v.id, inp.match ) === stem ? 4 : 0 );
+            hit = fits.sort( ( p, q ) => score( q ) - score( p ) )[0];
+            if ( hit && stem == null ) stem = asStem( hit.id, inp.match );
+         }
          else if ( !active.isNull && ok( active.mainView ) )
             hit = active.mainView;
          if ( hit )
@@ -497,6 +537,17 @@ class AsToolDialog extends AsDialog
             this.choose( inp.key, hit );
          }
       }
+   }
+
+   // Use a starless copy only when it was made from the chosen image. A copy
+   // that you picked yourself is never changed.
+   matchStarless()
+   {
+      let v = this.views[this.def.inputs[0].key], box = this.lists[this.def.starless];
+      let hit = asNoView( v ) ? null : ImageWindow.windows.filter( w => !w.isClosed ).map( w => w.mainView ).reverse().find( x => /^_starless\d*$/i.test( x.id.startsWith( v.id ) ? x.id.slice( v.id.length ) : "" ) && x.image.width == v.image.width && x.image.height == v.image.height && x.image.isColor == v.image.isColor );
+      if ( hit ) box.currentView = hit;
+      else { box.currentView = null; }
+      this.choose( this.def.starless, hit || null );
    }
 
    choose( key, view )
@@ -521,7 +572,7 @@ class AsToolDialog extends AsDialog
          if ( inp.kind == "mono" && v.image.isColor ) return "\"" + inp.label + "\" needs a black and white image, but " + v.id + " is a colour image.";
          if ( inp.kind == "color" && !v.image.isColor ) return "\"" + inp.label + "\" needs a colour image, but " + v.id + " is black and white.";
          if ( size && ( size[0] != v.image.width || size[1] != v.image.height ) )
-            return "The images are different sizes. Run Channel prep first, so that they line up.";
+            return inp.key == this.def.starless ? "The starless copy is a different size, so it was made from another image. Choose the right one, or leave it empty." : "The images are different sizes. Run Channel prep first, so that they line up.";
          size = [ v.image.width, v.image.height ];
       }
       return this.def.check ? this.def.check( this.views ) : null;
@@ -614,7 +665,9 @@ class AsToolDialog extends AsDialog
          // Before and after share one screen brightness, so they compare fairly.
          let whole = this.full[this.def.inputs[0].key];
          let st = ( this.mode == "after" || this.mode == "before" ) && !this.def.showsStretched && whole.c.length == view.c.length && asIsLinear( whole ) ? asStretchFor( whole, 0.2 ) : null;
-         this.preview.setImage( asBitmap( asForScreen( view, st ) ) );
+         // A stretched picture is shown as it is. Its stars alone are dark, and
+         // brightening them would show noise that is not really there.
+         this.preview.setImage( asBitmap( asIsLinear( whole ) ? asForScreen( view, st ) : view ) );
          this.status.text = ( s.report ? s.report( m, v, this.spot || this.mode != "after" ? null : view ) : "" ) || " ";
       }
       catch ( e )
@@ -631,8 +684,7 @@ class AsToolDialog extends AsDialog
          let t = this.preview.tiles[p.tile];
          for ( let k in t.set ) this.setValue( k, t.set[k] );
          this.chosen = p.tile;
-         this.mode = "after";
-         this.modeBox.currentItem = this.modes.findIndex( m => m[0] == "after" );
+         this.showMode( "after" );
       }
       else if ( this.spot )
       {
@@ -671,12 +723,9 @@ class AsToolDialog extends AsDialog
          ++this.at;
       }
       // Skip over steps that do not suit this image.
-      let s = this.steps[this.at];
-      if ( s.colorOnly && !this.views.image.image.isColor && this.at < this.steps.length - 1 )
-      {
+      while ( this.steps[this.at].colorOnly && !this.views.image.image.isColor && this.at > 0 && this.at < this.steps.length - 1 )
          if ( by > 0 ) { this.kept[this.at] = null; ++this.at; }
-         else if ( this.at > 0 ) { this.kept.pop(); --this.at; }
-      }
+         else { this.kept.pop(); --this.at; }
       this.full = {}; this.small = {}; this.prep = null;
       this.showStep();
       this.later();
@@ -707,6 +756,9 @@ class AsToolDialog extends AsDialog
       asTell( "Done. New image" + ( names.length > 1 ? "s" : "" ) + ": " + names.join( ", " ) + ".\n\nYour original image was not changed. Remember to save the new one." );
    }
 }
+
+// The part of an image name that is left without its filter name.
+function asStem( id, match ) { return id.replace( match, "_" ).replace( /_+/g, "_" ).toLowerCase(); }
 
 function asShowValue( p, x )
 {
